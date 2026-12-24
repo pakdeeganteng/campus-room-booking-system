@@ -16,7 +16,7 @@
 |---|---|---|
 | GET | /api/rooms | Menampilkan daftar ruangan |
 | GET | /api/rooms/:id | Detail ruangan |
-| GET | /api/rooms/availability | Mengecek ketersediaan |
+| GET | /api/rooms/availability?date=YYYY-MM-DD&start_time=HH:MM&end_time=HH:MM | Mengecek ketersediaan ruangan berdasarkan tanggal dan waktu |
 | POST | /api/rooms | Menambahkan ruangan |
 | PUT | /api/rooms/:id | Memperbarui ruangan |
 | DELETE | /api/rooms/:id | Menghapus ruangan |

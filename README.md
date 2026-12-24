@@ -63,16 +63,20 @@ Proyek ini dikembangkan sebagai tugas Ujian Akhir Semester (UAS) dengan pendekat
 
 Catatan: Teknologi di atas merupakan stack yang direncanakan untuk implementasi proyek.
 
+
 ## 5. Arsitektur Sistem
 
-Sistem menggunakan Microservices Architecture dengan pemisahan tanggung jawab:
+Sistem menggunakan Microservices Architecture dengan pemisahan tanggung jawab sebagai berikut:
 
-1. API Gateway sebagai pintu masuk permintaan frontend.
-2. Authentication Module menangani autentikasi pengguna.
-3. Room Service mengelola informasi ruangan.
-4. Booking Service mengelola reservasi.
-5. RabbitMQ menangani komunikasi asynchronous.
-6. Setiap service mengelola database masing-masing.
+1. React Frontend sebagai antarmuka pengguna.
+2. API Gateway menggunakan Node.js dan Express sebagai satu-satunya pintu masuk permintaan frontend.
+3. Authentication Module berada di dalam API Gateway untuk menangani registrasi, login, validasi JWT, dan hak akses pengguna.
+4. Auth Database menggunakan PostgreSQL untuk menyimpan data akun pengguna.
+5. Room Service menggunakan PHP dan Laravel untuk mengelola data ruangan dengan MySQL.
+6. Booking Service menggunakan Python dan Flask untuk mengelola reservasi dengan PostgreSQL.
+7. RabbitMQ digunakan untuk komunikasi asynchronous antarservice.
+8. Event Consumer memproses event reservasi.
+9. Setiap service memiliki tanggung jawab dan pengelolaan database masing-masing.
 
 Diagram arsitektur tersedia di:
 
@@ -91,21 +95,18 @@ Penjelasan arsitektur tersedia di:
 | API Endpoints | docs/api-endpoints.md |
 | System Workflow | docs/system-workflow.md |
 
+
 ## 7. Struktur Repository
 
 ```text
 campus-room-booking-system/
-│
-├── docs/
-│   ├── architecture.md
-│   ├── architecture-diagram.md
-│   ├── api-endpoints.md
-│   └── system-workflow.md
-│
-└── README.md
+|-- docs/
+|   |-- architecture.md
+|   |-- architecture-diagram.md
+|   |-- api-endpoints.md
+|   `-- system-workflow.md
+`-- README.md
 ```
-
-Struktur ini merupakan struktur awal dan akan dikembangkan sesuai kebutuhan implementasi.
 
 ## 8. Resilience Pattern
 
@@ -151,6 +152,10 @@ Hasil pengujian akan didokumentasikan setelah implementasi selesai.
 
 ## 12. Status Pengembangan
 
-**Status:** Tahap persiapan dokumentasi dan perancangan sistem.
+**Status:** Pengembangan bertahap.
+
+- Day 1: Dokumentasi dan perancangan arsitektur.
+- Day 2: API Gateway dan Authentication menggunakan Node.js, Express, PostgreSQL, dan JWT.
+- Day 3: Room Service menggunakan Laravel dan MySQL serta integrasi API Gateway.
 
 Proyek dikembangkan secara bertahap. Setiap service akan diuji sebelum melanjutkan ke tahap berikutnya.
