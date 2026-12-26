@@ -8,6 +8,7 @@ const morgan = require("morgan");
 
 const authRoutes = require("./routes/authRoutes");
 const protectedRoutes = require("./routes/protectedRoutes");
+const roomRoutes = require("./routes/roomRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -27,6 +28,7 @@ app.get("/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api", protectedRoutes);
+app.use("/api/rooms", roomRoutes);
 
 app.use((req, res) => {
     res.status(404).json({
