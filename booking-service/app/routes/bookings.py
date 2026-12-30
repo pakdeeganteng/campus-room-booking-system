@@ -1,6 +1,8 @@
 import os
+import re
 import uuid
 from datetime import date, datetime, time
+from typing import Any, Optional, cast
 
 import requests
 from flask import Blueprint, jsonify, request
@@ -15,7 +17,7 @@ ROOM_SERVICE_URL = os.getenv(
 )
 
 
-def serialize_booking(booking):
+def serialize_booking(booking: Any) -> Optional[dict[str, Any]]:
     if booking is None:
         return None
 
@@ -27,7 +29,7 @@ def serialize_booking(booking):
     }
 
 
-def get_user_id():
+def get_user_id() -> Optional[str]:
     user_id = request.headers.get("X-User-Id")
 
     if not user_id:
@@ -39,15 +41,30 @@ def get_user_id():
         return None
 
 
-def validate_room(room_id):
+def validate_room(room_id: Any) -> tuple[Optional[int], Optional[str]]:
     try:
-        room_id = int(room_id)
+        if isinstance(room_id, bool):
+            return None, "Room ID tidak valid"
 
-        if room_id <= 0:
+        if isinstance(room_id, int):
+            normalized_room_id = room_id
+        elif isinstance(room_id, str):
+            import re
+
+            stripped_room_id = room_id.strip()
+
+            if not re.fullmatch(r"[0-9]+", stripped_room_id):
+                return None, "Room ID harus berupa angka"
+
+            normalized_room_id = int(stripped_room_id)
+        else:
+            return None, "Room ID harus berupa angka"
+
+        if normalized_room_id <= 0:
             return None, "Room ID harus berupa angka positif"
 
         response = requests.get(
-            f"{ROOM_SERVICE_URL}/api/rooms/{room_id}",
+            f"{ROOM_SERVICE_URL}/api/rooms/{normalized_room_id}",
             timeout=5
         )
 
@@ -64,7 +81,7 @@ def validate_room(room_id):
         if not room.get("status"):
             return None, "Ruangan sedang tidak aktif"
 
-        return room_id, None
+        return normalized_room_id, None
 
     except ValueError:
         return None, "Room ID harus berupa angka"
@@ -74,7 +91,10 @@ def validate_room(room_id):
         return None, "Respons Room Service tidak valid"
 
 
-def validate_booking_data(data, partial=False):
+def validate_booking_data(
+    data: Any,
+    partial: bool = False
+) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     import re
 
     allowed_fields = {
@@ -155,9 +175,9 @@ def validate_booking_data(data, partial=False):
 
 
 
-def get_booking(booking_id, user_id):
+def get_booking(booking_id: str, user_id: str) -> Optional[dict[str, Any]]:
     with get_connection() as conn:
-        return conn.execute(
+        booking = conn.execute(
             """
             SELECT *
             FROM bookings
@@ -165,18 +185,19 @@ def get_booking(booking_id, user_id):
             """,
             (booking_id, user_id)
         ).fetchone()
+        return cast(Optional[dict[str, Any]], booking)
 
 
 
 
 def has_booking_conflict(
     conn,
-    room_id,
-    booking_date,
-    start_time,
-    end_time,
-    exclude_booking_id=None
-):
+    room_id: int,
+    booking_date: date,
+    start_time: time,
+    end_time: time,
+    exclude_booking_id: Optional[str] = None
+) -> bool:
     lock_key = f"booking:{room_id}:{booking_date.isoformat()}"
 
     conn.execute(
@@ -210,7 +231,127 @@ def has_booking_conflict(
 
     result = conn.execute(query, params).fetchone()
 
-    return result["has_conflict"]
+    return bool(result["has_conflict"])
+
+
+@bookings_bp.get("/availability")
+def booking_availability():
+    user_id = get_user_id()
+
+    if not user_id:
+        return jsonify({
+            "success": False,
+            "message": "Identitas pengguna tidak valid"
+        }), 401
+
+    room_id_value = request.args.get("room_id")
+    booking_date_value = request.args.get("booking_date")
+    start_time_value = request.args.get("start_time")
+    end_time_value = request.args.get("end_time")
+    exclude_booking_id = request.args.get("exclude_booking_id")
+
+    missing = [
+        field
+        for field, value in (
+            ("room_id", room_id_value),
+            ("booking_date", booking_date_value),
+            ("start_time", start_time_value),
+            ("end_time", end_time_value)
+        )
+        if value is None or value.strip() == ""
+    ]
+
+    if missing:
+        return jsonify({
+            "success": False,
+            "message": f"Field wajib belum diisi: {', '.join(missing)}"
+        }), 400
+
+    room_id, error = validate_room(room_id_value)
+
+    if error:
+        return jsonify({"success": False, "message": error}), 400
+
+    room_id = cast(int, room_id)
+
+    try:
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", cast(str, booking_date_value)):
+            raise ValueError
+
+        booking_date = date.fromisoformat(cast(str, booking_date_value))
+    except (ValueError, TypeError):
+        return jsonify({
+            "success": False,
+            "message": "Format tanggal tidak valid"
+        }), 400
+
+    if booking_date < date.today():
+        return jsonify({
+            "success": False,
+            "message": "Tanggal booking tidak boleh di masa lalu"
+        }), 400
+
+    try:
+        if (
+            not re.fullmatch(r"[0-9]{2}:[0-9]{2}", cast(str, start_time_value))
+            or not re.fullmatch(r"[0-9]{2}:[0-9]{2}", cast(str, end_time_value))
+        ):
+            raise ValueError
+
+        start_time = time.fromisoformat(cast(str, start_time_value))
+        end_time = time.fromisoformat(cast(str, end_time_value))
+    except (ValueError, TypeError):
+        return jsonify({
+            "success": False,
+            "message": "Format waktu tidak valid"
+        }), 400
+
+    if start_time >= end_time:
+        return jsonify({
+            "success": False,
+            "message": "Waktu mulai harus lebih awal dari waktu selesai"
+        }), 400
+
+    normalized_exclude_booking_id: Optional[str] = None
+
+    if "exclude_booking_id" in request.args:
+        if exclude_booking_id is None or exclude_booking_id.strip() == "":
+            return jsonify({
+                "success": False,
+                "message": "Exclude booking ID tidak boleh kosong"
+            }), 400
+
+        try:
+            normalized_exclude_booking_id = str(uuid.UUID(exclude_booking_id.strip()))
+        except (ValueError, TypeError, AttributeError):
+            return jsonify({
+                "success": False,
+                "message": "Exclude booking ID tidak valid"
+            }), 400
+
+        excluded_booking = get_booking(normalized_exclude_booking_id, user_id)
+
+        if not excluded_booking:
+            return jsonify({
+                "success": False,
+                "message": "Booking tidak ditemukan atau bukan milik pengguna"
+            }), 404
+
+    with get_connection() as conn:
+        conflict = has_booking_conflict(
+            conn,
+            room_id,
+            booking_date,
+            start_time,
+            end_time,
+            exclude_booking_id=normalized_exclude_booking_id
+        )
+
+    return jsonify({
+        "success": True,
+        "available": not conflict
+    }), 200
+
 
 @bookings_bp.get("")
 def list_bookings():
@@ -253,14 +394,19 @@ def create_booking():
 
     if error:
         return jsonify({"success": False, "message": error}), 400
+    data = cast(dict[str, Any], data)
 
-    if data["booking_date"] < date.today():
+    booking_date = cast(date, data["booking_date"])
+    start_time = cast(time, data["start_time"])
+    end_time = cast(time, data["end_time"])
+
+    if booking_date < date.today():
         return jsonify({
             "success": False,
             "message": "Tanggal booking tidak boleh di masa lalu"
         }), 400
 
-    if data["start_time"] >= data["end_time"]:
+    if start_time >= end_time:
         return jsonify({
             "success": False,
             "message": "Waktu mulai harus lebih awal dari waktu selesai"
@@ -270,14 +416,15 @@ def create_booking():
 
     if error:
         return jsonify({"success": False, "message": error}), 400
+    room_id = cast(int, room_id)
 
     with get_connection() as conn:
         conflict = has_booking_conflict(
             conn,
             room_id,
-            data["booking_date"],
-            data["start_time"],
-            data["end_time"]
+            booking_date,
+            start_time,
+            end_time
         )
 
         if conflict:
@@ -302,12 +449,13 @@ def create_booking():
             (
                 user_id,
                 room_id,
-                data["booking_date"],
-                data["start_time"],
-                data["end_time"],
+                booking_date,
+                start_time,
+                end_time,
                 data["purpose"]
             )
         ).fetchone()
+        booking = cast(Optional[dict[str, Any]], booking)
 
     return jsonify({
         "success": True,
@@ -387,6 +535,7 @@ def update_booking(booking_id):
 
     if error:
         return jsonify({"success": False, "message": error}), 400
+    data = cast(dict[str, Any], data)
 
     updated = {
         "room_id": data.get("room_id", existing["room_id"]),
@@ -395,14 +544,17 @@ def update_booking(booking_id):
         "end_time": data.get("end_time", existing["end_time"]),
         "purpose": data.get("purpose", existing["purpose"])
     }
+    booking_date = cast(date, updated["booking_date"])
+    start_time = cast(time, updated["start_time"])
+    end_time = cast(time, updated["end_time"])
 
-    if updated["booking_date"] < date.today():
+    if booking_date < date.today():
         return jsonify({
             "success": False,
             "message": "Tanggal booking tidak boleh di masa lalu"
         }), 400
 
-    if updated["start_time"] >= updated["end_time"]:
+    if start_time >= end_time:
         return jsonify({
             "success": False,
             "message": "Waktu mulai harus lebih awal dari waktu selesai"
@@ -412,14 +564,15 @@ def update_booking(booking_id):
 
     if error:
         return jsonify({"success": False, "message": error}), 400
+    room_id = cast(int, room_id)
 
     with get_connection() as conn:
         conflict = has_booking_conflict(
             conn,
             room_id,
-            updated["booking_date"],
-            updated["start_time"],
-            updated["end_time"],
+            booking_date,
+            start_time,
+            end_time,
             exclude_booking_id=booking_id
         )
 
@@ -439,6 +592,7 @@ def update_booking(booking_id):
                 purpose = %s,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = %s AND user_id = %s
+              AND status = 'pending'
             RETURNING *
             """,
             (
@@ -451,6 +605,13 @@ def update_booking(booking_id):
                 user_id
             )
         ).fetchone()
+        booking = cast(Optional[dict[str, Any]], booking)
+
+    if not booking:
+        return jsonify({
+            "success": False,
+            "message": "Booking tidak ditemukan atau status booking sudah berubah"
+        }), 409
 
     return jsonify({
         "success": True,
@@ -498,10 +659,18 @@ def cancel_booking(booking_id):
             SET status = 'cancelled',
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = %s AND user_id = %s
+              AND status IN ('pending', 'confirmed')
             RETURNING *
             """,
             (booking_id, user_id)
         ).fetchone()
+        booking = cast(Optional[dict[str, Any]], booking)
+
+    if not booking:
+        return jsonify({
+            "success": False,
+            "message": "Booking tidak ditemukan atau status booking sudah berubah"
+        }), 409
 
     return jsonify({
         "success": True,

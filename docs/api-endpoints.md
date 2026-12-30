@@ -16,7 +16,6 @@
 |---|---|---|
 | GET | /api/rooms | Menampilkan daftar ruangan |
 | GET | /api/rooms/:id | Detail ruangan |
-| GET | /api/rooms/availability?date=YYYY-MM-DD&start_time=HH:MM&end_time=HH:MM | Mengecek ketersediaan ruangan berdasarkan tanggal dan waktu |
 | POST | /api/rooms | Menambahkan ruangan |
 | PUT | /api/rooms/:id | Memperbarui ruangan |
 | DELETE | /api/rooms/:id | Menghapus ruangan |
@@ -28,8 +27,9 @@
 | POST | /api/bookings | Membuat reservasi |
 | GET | /api/bookings | Melihat riwayat reservasi |
 | GET | /api/bookings/:id | Detail reservasi |
-| PATCH | /api/bookings/:id/cancel | Membatalkan reservasi |
-| GET | /api/bookings/:id/status | Memeriksa status reservasi |
+| GET | /api/bookings/availability?room_id=1&booking_date=YYYY-MM-DD&start_time=HH:MM&end_time=HH:MM&exclude_booking_id=UUID | Memeriksa ketersediaan jadwal ruangan |
+| PATCH | /api/bookings/:id | Memperbarui booking pending |
+| DELETE | /api/bookings/:id | Membatalkan booking pending atau confirmed |
 
 ## 4. Authorization
 
@@ -57,8 +57,10 @@ Sebelum reservasi dikonfirmasi, sistem melakukan:
 
 ## 7. API Documentation
 
-Dokumentasi interaktif akan tersedia melalui Swagger UI setelah implementasi API Gateway selesai.
+Dokumentasi interaktif tersedia melalui Swagger UI:
 
-Alamat rancangan:
+`http://localhost:8080/api/docs`
 
-http://localhost:8080/api/docs
+Spesifikasi OpenAPI JSON:
+
+`http://localhost:8080/api/openapi.json`

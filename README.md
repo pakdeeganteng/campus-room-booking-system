@@ -133,6 +133,11 @@ Panduan konfigurasi environment, Docker Compose, dan cara menjalankan aplikasi a
 
 File konfigurasi contoh akan disediakan melalui `.env.example`.
 
+Dokumentasi Swagger UI tersedia pada API Gateway setelah gateway dijalankan:
+
+- Swagger UI: `http://localhost:8080/api/docs`
+- OpenAPI JSON: `http://localhost:8080/api/openapi.json`
+
 ## 11. Pengujian
 
 Pengujian yang akan dilakukan:
@@ -157,5 +162,8 @@ Hasil pengujian akan didokumentasikan setelah implementasi selesai.
 - Day 1: Dokumentasi dan perancangan arsitektur.
 - Day 2: API Gateway dan Authentication menggunakan Node.js, Express, PostgreSQL, dan JWT.
 - Day 3: Room Service menggunakan Laravel dan MySQL serta integrasi API Gateway.
+- Day 4: Booking Service dan pencegahan bentrok jadwal.
+- Day 5: Hardening booking dan endpoint availability.
+- Day 6: Spesifikasi OpenAPI dan Swagger UI pada API Gateway.
 
 Proyek dikembangkan secara bertahap. Setiap service akan diuji sebelum melanjutkan ke tahap berikutnya.
