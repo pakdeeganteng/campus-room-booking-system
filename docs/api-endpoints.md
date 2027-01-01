@@ -52,8 +52,11 @@ Sebelum reservasi dikonfirmasi, sistem melakukan:
 
 | Event | Description |
 |---|---|
-| booking.confirmed | Reservasi berhasil dikonfirmasi |
-| booking.cancelled | Reservasi berhasil dibatalkan |
+| booking.created | Booking berhasil disimpan |
+| booking.updated | Booking berhasil diperbarui |
+| booking.cancelled | Booking berhasil dibatalkan (status diubah menjadi cancelled) |
+
+Detail routing key, queue, dan payload tersedia di `docs/rabbitmq.md`.
 
 ## 7. API Documentation
 

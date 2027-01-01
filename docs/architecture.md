@@ -69,7 +69,27 @@ Bertanggung jawab mengelola:
 
 Teknologi: Node.js dan Express.
 
-### 4.4 Authentication
+### 4.4 RabbitMQ Event Communication
+
+Booking Service menerbitkan event ke exchange topic durabel
+`booking.events` setelah operasi database berhasil.
+
+Event yang digunakan:
+- `booking.created`
+- `booking.updated`
+- `booking.cancelled`
+
+Event Consumer menerima routing key `booking.#`, memproses payload,
+dan mengirim pesan gagal ke `booking.events.dlx`. Penerbitan event gagal
+tidak membatalkan transaksi booking yang sudah berhasil disimpan.
+
+Publisher mencatat `event_type`, `event_id`, dan `booking_id` setelah publish
+terkonfirmasi. Consumer memvalidasi jenis dan struktur event, mencatat tiga
+identitas tersebut, lalu melakukan ACK. Consumer saat ini tidak menjalankan
+aksi domain lanjutan selain validasi dan logging. Pengujian live yang
+mencocokkan identitas pada log Publisher dan Consumer belum dilakukan.
+
+### 4.5 Authentication
 
 Menangani:
 - Registrasi pengguna.
@@ -87,8 +107,9 @@ Booking Service dan Room Service.
 ### Asynchronous Communication
 
 Menggunakan RabbitMQ dengan event:
-- booking.confirmed
-- booking.cancelled
+- `booking.created`
+- `booking.updated`
+- `booking.cancelled`
 
 ## 6. Resilience Pattern
 

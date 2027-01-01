@@ -105,6 +105,9 @@ campus-room-booking-system/
 |   |-- architecture-diagram.md
 |   |-- api-endpoints.md
 |   `-- system-workflow.md
+|-- frontend/
+|   |-- src/
+|   `-- package.json
 `-- README.md
 ```
 
@@ -120,23 +123,80 @@ Sistem direncanakan menerapkan:
 
 RabbitMQ digunakan sebagai message broker.
 
-Event yang direncanakan:
+Event yang dipublikasikan:
 
-- `booking.confirmed`
+- `booking.created`
+- `booking.updated`
 - `booking.cancelled`
 
 Event akan diproses oleh Event Consumer.
 
+### Day 7 — RabbitMQ
+
+RabbitMQ dapat dijalankan melalui Docker Compose:
+
+```bash
+docker compose --env-file api-gateway/.env --env-file booking-service/.env up -d rabbitmq
+```
+
+Jika file `.env` lokal belum tersedia, salin file `.env.example` yang sesuai
+secara manual dan isi nilai lokal sebelum menjalankan Compose. Jangan menimpa
+file `.env` yang sudah ada atau memasukkannya ke source control. Isi `AUTH_DB_*`
+di `api-gateway/.env`, serta `DB_*` dan `RABBITMQ_*` di `booking-service/.env`.
+Jangan gunakan nilai kosong atau default untuk credential. `JWT_SECRET` harus
+berupa nilai acak minimal 32 byte.
+
+Management UI tersedia pada `http://localhost:15672`.
+
+Jalankan Booking Service pada terminal tersendiri:
+
+```powershell
+cd booking-service
+.\.venv\Scripts\python.exe run.py
+```
+
+Consumer booking dapat dijalankan dengan:
+
+```bash
+cd booking-service
+.\.venv\Scripts\python.exe -m app.event_consumer
+```
+
+Jalankan unit test Booking Service dari direktori `booking-service`:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+```
+
+Pengujian end-to-end event memerlukan booking uji yang disetujui. Periksa
+availability terlebih dahulu dan cocokkan log Publisher dengan Consumer;
+jangan mengulang mutasi yang gagal atau timeout. Langkah lengkap dan format
+bukti ada di `docs/rabbitmq.md`. Pengujian live yang mencocokkan log Publisher
+dan Consumer belum dilakukan. Diagram arsitektur dan urutan event tersedia di
+`docs/architecture-diagram.md` dan `docs/system-workflow.md`.
+
 ## 10. Konfigurasi dan Menjalankan Aplikasi
 
-Panduan konfigurasi environment, Docker Compose, dan cara menjalankan aplikasi akan ditambahkan setelah seluruh service selesai dikembangkan.
+Konfigurasikan setiap service menggunakan file contoh environment secara lokal. Jangan memasukkan password, JWT, atau secret ke source control.
 
-File konfigurasi contoh akan disediakan melalui `.env.example`.
+Jalankan service backend dan API Gateway sesuai konfigurasi lokal sebelum membuka frontend.
 
 Dokumentasi Swagger UI tersedia pada API Gateway setelah gateway dijalankan:
 
 - Swagger UI: `http://localhost:8080/api/docs`
 - OpenAPI JSON: `http://localhost:8080/api/openapi.json`
+
+### Jalankan React Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Vite akan menampilkan URL lokal, biasanya `http://localhost:5173`. Frontend
+menggunakan API Gateway di `http://127.0.0.1:8080` secara default. Jika alamat
+berbeda, atur `VITE_API_BASE_URL` pada environment lokal frontend.
 
 ## 11. Pengujian
 
@@ -164,6 +224,8 @@ Hasil pengujian akan didokumentasikan setelah implementasi selesai.
 - Day 3: Room Service menggunakan Laravel dan MySQL serta integrasi API Gateway.
 - Day 4: Booking Service dan pencegahan bentrok jadwal.
 - Day 5: Hardening booking dan endpoint availability.
-- Day 6: Spesifikasi OpenAPI dan Swagger UI pada API Gateway.
+- Day 6: OpenAPI dan Swagger UI pada API Gateway.
+- Day 7: RabbitMQ publisher dan event consumer.
+- Day 8: React frontend untuk autentikasi dan alur booking pengguna.
 
 Proyek dikembangkan secara bertahap. Setiap service akan diuji sebelum melanjutkan ke tahap berikutnya.

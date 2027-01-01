@@ -5,6 +5,7 @@
 **/.env
 **/.env.*
 !**/.env.example
+/api-gateway/scripts/recover-test-account-password.js
 
 # Node.js
 node_modules/
@@ -23,8 +24,16 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+.pytest_cache/
+**/.pytest_cache/
 
 # Logs and temporary files
 *.log
+*.sqlite
+*.sqlite3
+build/
+**/build/
+dist/
+**/dist/
 .DS_Store
 Thumbs.db

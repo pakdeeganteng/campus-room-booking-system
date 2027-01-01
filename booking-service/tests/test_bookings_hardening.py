@@ -53,6 +53,15 @@ class FakeConnection:
 class BookingHardeningTests(unittest.TestCase):
     def setUp(self):
         self.app = create_app()
+        self.publisher_patcher = patch.object(
+            bookings_module,
+            "publish_booking_event",
+            return_value=True
+        )
+        self.publisher_patcher.start()
+
+    def tearDown(self):
+        self.publisher_patcher.stop()
 
     @patch("app.routes.bookings.requests.get")
     def test_validate_room_accepts_positive_integer(self, get_mock):

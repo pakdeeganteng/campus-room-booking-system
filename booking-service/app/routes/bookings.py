@@ -8,6 +8,7 @@ import requests
 from flask import Blueprint, jsonify, request
 
 from app.db import get_connection
+from app.events import publish_booking_event
 
 bookings_bp = Blueprint("bookings", __name__)
 
@@ -457,6 +458,9 @@ def create_booking():
         ).fetchone()
         booking = cast(Optional[dict[str, Any]], booking)
 
+    if booking:
+        publish_booking_event("booking.created", booking, user_id)
+
     return jsonify({
         "success": True,
         "message": "Booking berhasil dibuat",
@@ -613,6 +617,8 @@ def update_booking(booking_id):
             "message": "Booking tidak ditemukan atau status booking sudah berubah"
         }), 409
 
+    publish_booking_event("booking.updated", booking, user_id)
+
     return jsonify({
         "success": True,
         "message": "Booking berhasil diperbarui",
@@ -671,6 +677,8 @@ def cancel_booking(booking_id):
             "success": False,
             "message": "Booking tidak ditemukan atau status booking sudah berubah"
         }), 409
+
+    publish_booking_event("booking.cancelled", booking, user_id)
 
     return jsonify({
         "success": True,

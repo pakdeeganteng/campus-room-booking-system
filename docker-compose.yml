@@ -4,15 +4,15 @@ services:
     container_name: campus-auth-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: campus_auth
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: campus_auth_dev_2026
+      POSTGRES_DB: ${AUTH_DB_NAME:?AUTH_DB_NAME must be set}
+      POSTGRES_USER: ${AUTH_DB_USER:?AUTH_DB_USER must be set}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD must be set}
     ports:
       - "5433:5432"
     volumes:
       - auth_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d campus_auth"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,19 +22,38 @@ services:
     container_name: campus-booking-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: campus_booking
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: campus_booking_dev_2026
+      POSTGRES_DB: ${DB_NAME:?DB_NAME must be set}
+      POSTGRES_USER: ${DB_USER:?DB_USER must be set}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
     ports:
       - "5434:5432"
     volumes:
       - booking_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d campus_booking"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: campus-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER must be set}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
       timeout: 5s
       retries: 5
 
 volumes:
   auth_data:
   booking_data:
+  rabbitmq_data:
